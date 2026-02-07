@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mortgage Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #F5F0EB;
+    --bg-card: #FFFFFF;
+    --bg-input: #F8F5F1;
+    --text-primary: #2C1810;
+    --text-secondary: #7A6B63;
+    --accent: #C45D3E;
+    --accent-light: #E8A590;
+    --accent-dark: #9E3A20;
+    --border: #E5DDD6;
+    --shadow: rgba(44, 24, 16, 0.08);
+    --chart-principal: #C45D3E;
+    --chart-interest: #E8A590;
+    --chart-down: #7A6B63;
+    --success: #4A7C59;
+  }
+
+  html.dark {
+    --bg-primary: #1A1412;
+    --bg-card: #261E1A;
+    --bg-input: #1E1714;
+    --text-primary: #F0E6DE;
+    --text-secondary: #A8968C;
+    --accent: #E07050;
+    --accent-light: #C45D3E;
+    --accent-dark: #F09880;
+    --border: #3A2E28;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --chart-principal: #E07050;
+    --chart-interest: #C45D3E;
+    --chart-down: #A8968C;
+    --success: #6BAF7B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 24px 16px;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  .container {
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.6s ease-out;
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  header p {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border-radius: 20px;
+    padding: 28px 24px;
+    box-shadow: 0 4px 24px var(--shadow);
+    margin-bottom: 20px;
+    animation: fadeUp 0.5s ease-out both;
+  }
+
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.2s; }
+
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  .input-group:last-child { margin-bottom: 0; }
+
+  .input-group label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-prefix, .input-suffix {
+    position: absolute;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .input-prefix { left: 16px; }
+  .input-suffix { right: 16px; }
+
+  .input-wrapper input {
+    width: 100%;
+    padding: 14px 16px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 500;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-primary);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  .input-wrapper input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(196, 93, 62, 0.15);
+  }
+
+  .input-wrapper.has-prefix input { padding-left: 36px; }
+  .input-wrapper.has-suffix input { padding-right: 36px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .down-payment-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .down-payment-row .pct-display {
+    padding: 14px 12px;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--accent);
+    text-align: center;
+    min-width: 64px;
+    white-space: nowrap;
+  }
+
+  .term-options {
+    display: flex;
+    gap: 8px;
+  }
+
+  .term-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .term-btn:hover {
+    border-color: var(--accent-light);
+    color: var(--text-primary);
+  }
+
+  .term-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Results */
+  .results-card {
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .results-card::before {
+    content: '';
+    position: absolute;
+    top: -60%;
+    left: -20%;
+    width: 140%;
+    height: 120%;
+    background: radial-gradient(ellipse, rgba(196,93,62,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .monthly-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .monthly-amount {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3.2rem;
+    color: var(--accent);
+    line-height: 1.1;
+    margin-bottom: 24px;
+    transition: color 0.3s;
+  }
+
+  .monthly-amount .cents {
+    font-size: 1.6rem;
+    vertical-align: super;
+  }
+
+  .chart-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  canvas#donutChart {
+    width: 180px !important;
+    height: 180px !important;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .stat {
+    padding: 12px 8px;
+    background: var(--bg-input);
+    border-radius: 12px;
+  }
+
+  .stat-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Amortization summary */
+  .amort-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem;
+  }
+
+  .amort-row:last-child { border-bottom: none; }
+
+  .amort-row .label {
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .amort-row .value {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .amort-row .value.highlight {
+    color: var(--accent);
+  }
+
+  /* Bar chart */
+  .bar-chart {
+    margin-top: 20px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .bar-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .bar-track {
+    height: 24px;
+    background: var(--bg-input);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .bar-fill-principal {
+    height: 100%;
+    background: var(--chart-principal);
+    border-radius: 8px 0 0 8px;
+    transition: width 0.6s ease;
+  }
+
+  .bar-fill-interest {
+    height: 100%;
+    background: var(--chart-interest);
+    border-radius: 0 8px 8px 0;
+    transition: width 0.6s ease;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 400px) {
+    body { padding: 16px 12px; }
+    .card { padding: 22px 18px; }
+    .monthly-amount { font-size: 2.6rem; }
+    .stats-grid { grid-template-columns: 1fr; gap: 8px; }
+    .stat { display: flex; justify-content: space-between; align-items: center; }
+    .row { grid-template-columns: 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Mortgage Calculator</h1>
+    <p>Estimate your monthly home loan payments</p>
+  </header>
+
+  <!-- Inputs Card -->
+  <div class="card">
+    <div class="input-group">
+      <label>Home Price</label>
+      <div class="input-wrapper has-prefix">
+        <span class="input-prefix">$</span>
+        <input type="text" id="homePrice" inputmode="numeric" value="350,000">
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label>Down Payment</label>
+      <div class="down-payment-row">
+        <div class="input-wrapper has-prefix">
+          <span class="input-prefix">$</span>
+          <input type="text" id="downPayment" inputmode="numeric" value="70,000">
+        </div>
+        <div class="pct-display" id="downPct">20%</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="input-group">
+        <label>Interest Rate</label>
+        <div class="input-wrapper has-suffix">
+          <input type="text" id="interestRate" inputmode="decimal" value="6.5">
+          <span class="input-suffix">%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Loan Term</label>
+        <div class="term-options">
+          <button class="term-btn" data-years="15">15yr</button>
+          <button class="term-btn active" data-years="30">30yr</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Card -->
+  <div class="card results-card hidden" id="resultsCard">
+    <div class="monthly-label">Monthly Payment</div>
+    <div class="monthly-amount" id="monthlyPayment">$0</div>
+
+    <div class="chart-container">
+      <canvas id="donutChart" width="180" height="180"></canvas>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-label"><span class="stat-color" style="background:var(--chart-principal)"></span> Principal</div>
+        <div class="stat-value" id="statPrincipal">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span class="stat-color" style="background:var(--chart-interest)"></span> Interest</div>
+        <div class="stat-value" id="statInterest">$0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label"><span class="stat-color" style="background:var(--chart-down)"></span> Down</div>
+        <div class="stat-value" id="statDown">$0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown Card -->
+  <div class="card hidden" id="breakdownCard">
+    <div class="amort-row">
+      <span class="label">Loan Amount</span>
+      <span class="value" id="loanAmount">$0</span>
+    </div>
+    <div class="amort-row">
+      <span class="label">Total of Payments</span>
+      <span class="value highlight" id="totalPayments">$0</span>
+    </div>
+    <div class="amort-row">
+      <span class="label">Total Interest Paid</span>
+      <span class="value" id="totalInterest">$0</span>
+    </div>
+    <div class="amort-row">
+      <span class="label">Interest-to-Principal Ratio</span>
+      <span class="value" id="ipRatio">0%</span>
+    </div>
+
+    <div class="bar-chart" id="barChart"></div>
+  </div>
+</div>
+
+<script>
+  // Dark mode detection
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.classList.add('dark');
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+    if (event.matches) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    drawDonut();
+  });
+
+  // DOM elements
+  const homePriceInput = document.getElementById('homePrice');
+  const downPaymentInput = document.getElementById('downPayment');
+  const interestRateInput = document.getElementById('interestRate');
+  const downPctEl = document.getElementById('downPct');
+  const termBtns = document.querySelectorAll('.term-btn');
+  const resultsCard = document.getElementById('resultsCard');
+  const breakdownCard = document.getElementById('breakdownCard');
+
+  let loanYears = 30;
+  let calcResults = null;
+
+  // Format helpers
+  function parseNum(str) {
+    return parseFloat(String(str).replace(/[^0-9.\-]/g, '')) || 0;
+  }
+
+  function formatCurrency(n) {
+    if (n >= 1e6) {
+      return '$' + (n / 1e6).toFixed(2) + 'M';
+    }
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function formatCurrencyFull(n) {
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatInput(input) {
+    const raw = input.value.replace(/[^0-9]/g, '');
+    if (raw === '') { input.value = ''; return; }
+    input.value = parseInt(raw, 10).toLocaleString('en-US');
+  }
+
+  // Input formatting
+  homePriceInput.addEventListener('input', () => { formatInput(homePriceInput); calculate(); });
+  downPaymentInput.addEventListener('input', () => { formatInput(downPaymentInput); calculate(); });
+  interestRateInput.addEventListener('input', calculate);
+
+  // Term buttons
+  termBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      termBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      loanYears = parseInt(btn.dataset.years, 10);
+      calculate();
+    });
+  });
+
+  // Core calculation
+  function calculate() {
+    const homePrice = parseNum(homePriceInput.value);
+    const downPayment = parseNum(downPaymentInput.value);
+    const annualRate = parseFloat(interestRateInput.value) || 0;
+
+    if (homePrice <= 0) {
+      resultsCard.classList.add('hidden');
+      breakdownCard.classList.add('hidden');
+      return;
+    }
+
+    const dp = Math.min(downPayment, homePrice);
+    const pct = ((dp / homePrice) * 100).toFixed(0);
+    downPctEl.textContent = pct + '%';
+
+    const principal = homePrice - dp;
+    const months = loanYears * 12;
+    const monthlyRate = annualRate / 100 / 12;
+
+    let monthlyPayment;
+    if (monthlyRate === 0) {
+      monthlyPayment = months > 0 ? principal / months : 0;
+    } else {
+      monthlyPayment = principal * (monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+    }
+
+    const totalPayments = monthlyPayment * months;
+    const totalInterest = totalPayments - principal;
+
+    calcResults = { homePrice, dp, principal, monthlyPayment, totalPayments, totalInterest, months, monthlyRate };
+
+    updateUI();
+  }
+
+  function updateUI() {
+    if (!calcResults) return;
+    const { homePrice, dp, principal, monthlyPayment, totalPayments, totalInterest, months, monthlyRate } = calcResults;
+
+    resultsCard.classList.remove('hidden');
+    breakdownCard.classList.remove('hidden');
+
+    // Monthly payment with dollars and cents
+    const dollars = Math.floor(monthlyPayment);
+    const cents = Math.round((monthlyPayment - dollars) * 100).toString().padStart(2, '0');
+    document.getElementById('monthlyPayment').innerHTML =
+      '$' + dollars.toLocaleString('en-US') + '<span class="cents">.' + cents + '</span>';
+
+    // Stats
+    document.getElementById('statPrincipal').textContent = formatCurrency(principal);
+    document.getElementById('statInterest').textContent = formatCurrency(totalInterest);
+    document.getElementById('statDown').textContent = formatCurrency(dp);
+
+    // Breakdown
+    document.getElementById('loanAmount').textContent = formatCurrencyFull(principal);
+    document.getElementById('totalPayments').textContent = formatCurrencyFull(totalPayments);
+    document.getElementById('totalInterest').textContent = formatCurrencyFull(totalInterest);
+    document.getElementById('ipRatio').textContent = principal > 0 ? ((totalInterest / principal) * 100).toFixed(1) + '%' : '0%';
+
+    drawDonut();
+    drawBars();
+  }
+
+  // Donut chart
+  function drawDonut() {
+    if (!calcResults) return;
+    const { dp, principal, totalInterest } = calcResults;
+    const canvas = document.getElementById('donutChart');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = 180 * dpr;
+    canvas.height = 180 * dpr;
+    ctx.scale(dpr, dpr);
+
+    const cx = 90, cy = 90, outerR = 80, innerR = 54;
+    const total = dp + principal + totalInterest;
+    if (total <= 0) return;
+
+    const slices = [
+      { value: principal, color: getCSS('--chart-principal') },
+      { value: totalInterest, color: getCSS('--chart-interest') },
+      { value: dp, color: getCSS('--chart-down') }
+    ];
+
+    ctx.clearRect(0, 0, 180, 180);
+    let startAngle = -Math.PI / 2;
+
+    slices.forEach(slice => {
+      if (slice.value <= 0) return;
+      const sweep = (slice.value / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, startAngle, startAngle + sweep);
+      ctx.arc(cx, cy, innerR, startAngle + sweep, startAngle, true);
+      ctx.closePath();
+      ctx.fillStyle = slice.color;
+      ctx.fill();
+      startAngle += sweep;
+    });
+  }
+
+  // Year-by-year bars (show first 5 years)
+  function drawBars() {
+    if (!calcResults) return;
+    const { principal, months, monthlyRate } = calcResults;
+    const container = document.getElementById('barChart');
+    container.innerHTML = '';
+
+    if (principal <= 0 || months <= 0) return;
+
+    const yearsToShow = Math.min(Math.ceil(months / 12), 5);
+    let balance = principal;
+    const yearData = [];
+
+    for (let y = 1; y <= yearsToShow; y++) {
+      let yearPrincipal = 0;
+      let yearInterest = 0;
+      const monthsInYear = (y === Math.ceil(months / 12)) ? (months % 12 || 12) : 12;
+
+      for (let m = 0; m < monthsInYear; m++) {
+        const interestPayment = balance * monthlyRate;
+        const mp = monthlyRate === 0 ? principal / months : principal * (monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+        const principalPayment = mp - interestPayment;
+        yearPrincipal += principalPayment;
+        yearInterest += interestPayment;
+        balance -= principalPayment;
+      }
+
+      yearData.push({ year: y, principal: yearPrincipal, interest: yearInterest });
+    }
+
+    const maxTotal = Math.max(...yearData.map(d => d.principal + d.interest));
+
+    yearData.forEach(d => {
+      const total = d.principal + d.interest;
+      const pPct = (d.principal / maxTotal) * 100;
+      const iPct = (d.interest / maxTotal) * 100;
+
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="bar-label">Year ${d.year}</div>
+        <div class="bar-track">
+          <div class="bar-fill-principal" style="width:${pPct}%"></div>
+          <div class="bar-fill-interest" style="width:${iPct}%"></div>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function getCSS(prop) {
+    return getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+  }
+
+  // Initial calculation
+  calculate();
+</script>
+
+</body>
+</html>
